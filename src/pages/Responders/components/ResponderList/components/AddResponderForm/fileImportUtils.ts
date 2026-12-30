@@ -1,4 +1,14 @@
+import * as XLSX from "xlsx";
 import type { ResponderEntry } from "./types";
+
+// Read the first sheet of an .xlsx or .xls file, given as a binary string
+export const readExcelRows = (data: unknown): Record<string, string>[] => {
+    const workbook = XLSX.read(data, { type: "binary" });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    return XLSX.utils.sheet_to_json<Record<string, string>>(sheet, {
+        defval: "",
+    });
+};
 
 // Normalize column names to match expected fields
 const normalizeColumnName = (col: string): string => {

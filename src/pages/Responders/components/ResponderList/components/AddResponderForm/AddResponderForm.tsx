@@ -8,9 +8,8 @@ import {
     normalizeNumberInput,
 } from "../../../../../../lib/utils/formatter";
 import Papa from "papaparse";
-import * as XLSX from "xlsx";
 import { type ResponderEntry, createEmptyResponder } from "./types";
-import { parseRowToResponder } from "./fileImportUtils";
+import { parseRowToResponder, readExcelRows } from "./fileImportUtils";
 import ResponderEntryRow from "./ResponderEntryRow";
 import { useToast } from "../../../../../../context/ToastContext";
 import { useResponders } from "../../../../context/RespondersPageContext";
@@ -224,15 +223,7 @@ export default function AddResponderForm() {
         } else if (isExcel) {
             const reader = new FileReader();
             reader.onload = (event) => {
-                const data = event.target?.result;
-                const workbook = XLSX.read(data, { type: "binary" });
-                const sheetName = workbook.SheetNames[0];
-                const sheet = workbook.Sheets[sheetName];
-                const rows = XLSX.utils.sheet_to_json<Record<string, string>>(
-                    sheet,
-                    { defval: "" },
-                );
-                processData(rows);
+                processData(readExcelRows(event.target?.result));
             };
             reader.readAsBinaryString(file);
         }
