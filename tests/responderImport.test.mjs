@@ -22,21 +22,27 @@ const { readExcelRows, parseRowToResponder } = await import(
 const fixture = (name) =>
     readFileSync(new URL(`./fixtures/${name}`, import.meta.url)).toString("latin1");
 
-// Both workbooks also hold a second sheet and a blank row; neither may show up here.
-const expectedRows = [
-    { "First Name": "Ana", "Last Name": "Cruz", "Phone Number": "09171234567", Joined: 46037, Notes: "" },
+// Every workbook also holds a second sheet and a blank row; neither may show up here.
+const expectedRows = (anaLastName) => [
+    { "First Name": "Ana", "Last Name": anaLastName, "Phone Number": "09171234567", Joined: 46037, Notes: "" },
     { "First Name": "Ben", "Last Name": "", "Phone Number": 9181234567, Joined: "", Notes: "x" },
     { "First Name": "Carl", "Last Name": "Diaz", "Phone Number": "+639191234567", Joined: "", Notes: "" },
 ];
 
-for (const name of ["responders.xlsx", "responders.xls"]) {
+// The excel-* files were saved by Microsoft Excel, which keeps cell text in a shared string table.
+for (const [name, anaLastName] of [
+    ["responders.xlsx", "Cruz"],
+    ["responders.xls", "Cruz"],
+    ["excel-responders.xlsx", "Peña"],
+    ["excel-responders.xls", "Peña"],
+]) {
     test(`${name}: first sheet only, blanks as "", numbers raw, dates as serials, leading zeros kept`, () => {
-        assert.deepEqual(readExcelRows(fixture(name)), expectedRows);
+        assert.deepEqual(readExcelRows(fixture(name)), expectedRows(anaLastName));
     });
 
     test(`${name}: rows become responder entries`, () => {
         assert.deepEqual(readExcelRows(fixture(name)).map(parseRowToResponder), [
-            { firstName: "Ana", lastName: "Cruz", phoneNumber: "9171234567", normalizedPhoneNumber: "+639171234567" },
+            { firstName: "Ana", lastName: anaLastName, phoneNumber: "9171234567", normalizedPhoneNumber: "+639171234567" },
             { firstName: "Ben", lastName: "", phoneNumber: "9181234567", normalizedPhoneNumber: "+639181234567" },
             { firstName: "Carl", lastName: "Diaz", phoneNumber: "9191234567", normalizedPhoneNumber: "+639191234567" },
         ]);
