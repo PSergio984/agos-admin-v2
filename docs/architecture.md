@@ -121,7 +121,7 @@ src/pages/PageName/
 - **BlockageStatusCard** — Clear/partial/blocked with percentage bar
 - **WaterLevelCard** — Current level, trend, alert distances
 - **WeatherCard** — Conditions, precipitation, temperature
-- **VideoContainer** — latest base64 JPEG frame; LIVE only while the last frame arrived under 4 minutes ago, otherwise "Camera offline", "Camera status unknown" or "Connection lost"
+- **VideoContainer** — latest base64 JPEG frame; LIVE for 4 minutes after a live frame arrives, or after `GET /stream/status` says the camera is online for a saved frame; otherwise "Camera offline", "Camera status unknown" or "Connection lost"
 
 ### Sensor
 - **SensorStatus** — Device connection state, signal strength
