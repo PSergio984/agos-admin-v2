@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     Bell,
@@ -11,16 +11,15 @@ import {
 import { useCoreHook } from "../../../../context/CoreContext";
 import {
     WebSocketProvider,
-    useWebSocket,
     useWebSocketMessage,
 } from "../../../../context/WebSocketContext";
-import { streamAPI } from "../../../../lib/api/stream";
+import { useCameraFeed } from "../../../../hooks/useCameraFeed";
 import {
     capitalizeFirstLetter,
+    formatTimestamp,
     getTimeAgo,
 } from "../../../../lib/utils/formatter";
 import type { LocationItem } from "../../../../types/location";
-import type { CameraFrameSnapshot } from "../../../../types/stream";
 import type {
     SensorData,
     SensorReadingSummaryResponse,
@@ -63,44 +62,13 @@ export default function WallSiteTile({ site, mode }: WallSiteTileProps) {
 function TileContent({ site, mode }: WallSiteTileProps) {
     const navigate = useNavigate();
     const { setViewScope } = useCoreHook();
-    const { isConnected } = useWebSocket();
+    const { latestFrame: frame, status } = useCameraFeed(site.id);
 
-    const [frame, setFrame] = useState<CameraFrameSnapshot | null>(null);
-    const [isFrameLoading, setIsFrameLoading] = useState(true);
     const [sensorData, setSensorData] = useState<SensorData | null>(null);
     const [isSensorLoading, setIsSensorLoading] = useState(true);
     const [fusionAnalysis, setFusionAnalysis] =
         useState<FusionAnalysisData | null>(null);
     const [isFusionLoading, setIsFusionLoading] = useState(true);
-
-    // Seed the tile with the site's last received frame — the socket's
-    // initial payload carries no camera_update, only live pushes after
-    // connect. A 404 means no frame has ever arrived (placeholder shows).
-    useEffect(() => {
-        let cancelled = false;
-        const fetchInitialFrame = async () => {
-            try {
-                const snapshot = await streamAPI.getLatestFrame(site.id);
-                if (cancelled || !snapshot) return;
-                // A live push may have beaten the REST response — keep
-                // whichever frame arrived first.
-                setFrame((prev) => prev ?? snapshot);
-            } catch {
-                // Non-404 failures leave the tile on its WS-driven state.
-            } finally {
-                if (!cancelled) setIsFrameLoading(false);
-            }
-        };
-        void fetchInitialFrame();
-        return () => {
-            cancelled = true;
-        };
-    }, [site.id]);
-
-    useWebSocketMessage<CameraFrameSnapshot>("camera_update", (data) => {
-        setFrame(data);
-        setIsFrameLoading(false);
-    });
 
     useWebSocketMessage(
         "sensor_update",
@@ -139,7 +107,7 @@ function TileContent({ site, mode }: WallSiteTileProps) {
         >
             {/* Camera frame */}
             <div className="relative aspect-video bg-black overflow-hidden">
-                {isFrameLoading ? (
+                {status === "loading" ? (
                     <div className="skeleton absolute inset-0"></div>
                 ) : frame ? (
                     <img
@@ -150,7 +118,11 @@ function TileContent({ site, mode }: WallSiteTileProps) {
                 ) : (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-500">
                         <CameraOff className="w-8 h-8" />
-                        <p className="text-xs">No camera feed</p>
+                        <p className="text-xs">
+                            {status === "offline"
+                                ? "No camera feed"
+                                : "Waiting for camera feed..."}
+                        </p>
                     </div>
                 )}
 
@@ -161,22 +133,31 @@ function TileContent({ site, mode }: WallSiteTileProps) {
                     </p>
                     {frame && (
                         <p className="text-white/60 text-[0.65rem]">
-                            Updated {getTimeAgo(frame.timestamp)}
+                            {status === "live"
+                                ? `Updated ${getTimeAgo(frame.timestamp)}`
+                                : `Last image at ${formatTimestamp(frame.timestamp)}`}
                         </p>
                     )}
                 </div>
 
-                {/* Socket status badge */}
+                {/* Socket and camera status badge */}
                 <div className="absolute top-2 right-2 pointer-events-none">
-                    {isConnected ? (
+                    {status === "disconnected" ? (
+                        <span className="flex items-center gap-1.5 bg-black/50 rounded px-2 py-0.5 text-[0.65rem] font-semibold text-amber-400">
+                            <WifiOff className="w-3 h-3" />
+                            OFFLINE
+                        </span>
+                    ) : status === "live" ? (
                         <span className="flex items-center gap-1.5 bg-black/50 rounded px-2 py-0.5 text-[0.65rem] font-semibold text-red-400">
                             <span className="bg-red-500 rounded-full w-1.5 h-1.5 animate-pulse"></span>
                             LIVE
                         </span>
-                    ) : (
+                    ) : status !== "loading" && (
                         <span className="flex items-center gap-1.5 bg-black/50 rounded px-2 py-0.5 text-[0.65rem] font-semibold text-amber-400">
-                            <WifiOff className="w-3 h-3" />
-                            OFFLINE
+                            <CameraOff className="w-3 h-3" />
+                            {status === "unknown"
+                                ? "CAMERA STATUS UNKNOWN"
+                                : "CAMERA OFFLINE"}
                         </span>
                     )}
                 </div>

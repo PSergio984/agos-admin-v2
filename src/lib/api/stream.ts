@@ -1,6 +1,9 @@
 import axios from "axios";
 import apiClient from "./axiosConfig";
-import type { CameraFrameSnapshot } from "../../types/stream";
+import type {
+    CameraFrameSnapshot,
+    CameraStatusResponse,
+} from "../../types/stream";
 
 export const streamAPI = {
     /**
@@ -21,5 +24,13 @@ export const streamAPI = {
             }
             throw error;
         }
+    },
+
+    /** Whether the server has received a frame recently, by its own clock. */
+    getStatus: async (locationId: number): Promise<CameraStatusResponse> => {
+        const res = await apiClient.get("/stream/status", {
+            params: { location_id: locationId },
+        });
+        return res.data as CameraStatusResponse;
     },
 };

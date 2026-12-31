@@ -8,6 +8,7 @@
         "build": "tsc -b && vite build",
         "lint": "eslint .",
         "preview": "vite preview",
+        "test:camera-status": "node tests/cameraStatus.test.mjs",
         "test:reading-logs": "node tests/readingLogs.test.mjs",
         "test:responder-import": "node tests/responderImport.test.mjs"
     },

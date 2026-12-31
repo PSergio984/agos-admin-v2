@@ -27,7 +27,7 @@ CoreProvider → WebSocketProvider → BlockageProvider → VideoProvider → We
 | `CoreContext` | `useCoreHook()` | Location + device details (REST on mount) |
 | `WebSocketContext` | `useWebSocket()`, `useWebSocketMessage()` | WS connection + pub/sub |
 | `BlockageContext` | `useWaterwayContext()` | `blockage_detection_update` via WS |
-| `VideoContext` | `useVideoContext()` | Latest live camera frame via `camera_update` WS messages |
+| `VideoContext` | `useVideoContext()` | Latest camera frame: seeded from `GET /stream/latest-frame` and `GET /stream/status`, then live `camera_update` WS messages |
 | `WeatherContext` | `useWeather()` | `weather_update` via WS |
 | `WaterLevelContext` | `useWaterLevel()` | `sensor_update` via WS |
 | `FusionAnalysisContext` | `useFusionAnalysis()` | `fusion_analysis_update` via WS |
@@ -121,7 +121,7 @@ src/pages/PageName/
 - **BlockageStatusCard** — Clear/partial/blocked with percentage bar
 - **WaterLevelCard** — Current level, trend, alert distances
 - **WeatherCard** — Conditions, precipitation, temperature
-- **VideoContainer** — latest base64 JPEG frame from `camera_update`
+- **VideoContainer** — latest base64 JPEG frame; LIVE for 4 minutes after a live frame arrives, or after `GET /stream/status` says the camera is online for a saved frame; otherwise "Camera offline", "Camera status unknown" or "Connection lost"
 
 ### Sensor
 - **SensorStatus** — Device connection state, signal strength
