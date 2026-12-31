@@ -1,21 +1,34 @@
 import { useState, useEffect, useRef } from "react";
 import { useVideoContext } from "../../../context/VideoContext";
 import { useCoreHook } from "../../../context/CoreContext";
-import { Activity, Clock } from "lucide-react";
+import { useCameraOnline } from "../../../hooks/useCameraOnline";
+import { formatTimestamp } from "../../../lib/utils/formatter";
+import { Activity, CameraOff, Clock } from "lucide-react";
 
 const Header = () => {
     const { cameraDeviceDetails, locationDetails } = useCoreHook();
+    const { latestFrame, isLoading } = useVideoContext();
+    const isOnline = useCameraOnline(latestFrame?.timestamp);
 
     return (
         <div className="flex items-center justify-between font-semibold mb-2">
             <div className="bg-black/50 text-white px-2 py-1 md:px-3 md:py-1.5 rounded text-xs md:text-sm pointer-events-none truncate mr-2">
                 {`${cameraDeviceDetails.camera_device_name} | ${locationDetails.location_name}`}
             </div>
-            <div className="flex items-center gap-2 border border-red-600 dark:border-red-800 bg-red-100 dark:bg-red-900/30 px-2.5 py-0.5 md:px-3.5 rounded flex-shrink-0">
-                {/* Added pulse animation for better live feel */}
-                <span className="bg-red-600 rounded-full w-2.5 h-2.5 md:w-3 md:h-3 animate-pulse"></span>
-                <span className="text-red-600 dark:text-red-400 text-sm md:text-base">LIVE</span>
-            </div>
+            {isOnline ? (
+                <div className="flex items-center gap-2 border border-red-600 dark:border-red-800 bg-red-100 dark:bg-red-900/30 px-2.5 py-0.5 md:px-3.5 rounded flex-shrink-0">
+                    {/* Added pulse animation for better live feel */}
+                    <span className="bg-red-600 rounded-full w-2.5 h-2.5 md:w-3 md:h-3 animate-pulse"></span>
+                    <span className="text-red-600 dark:text-red-400 text-sm md:text-base">LIVE</span>
+                </div>
+            ) : !isLoading && (
+                <div className="flex items-center gap-2 border border-amber-600 dark:border-amber-800 bg-amber-100 dark:bg-amber-900/30 px-2.5 py-0.5 md:px-3.5 rounded text-amber-700 dark:text-amber-400 text-xs md:text-sm">
+                    <CameraOff className="w-4 h-4 flex-shrink-0" />
+                    {latestFrame
+                        ? `Camera offline, last image at ${formatTimestamp(latestFrame.timestamp)}`
+                        : "Camera offline"}
+                </div>
+            )}
         </div>
     );
 };
@@ -28,7 +41,7 @@ const StreamStatsOverlay = () => {
 
     useEffect(() => {
         if (latestFrame) {
-            const now = Date.now();
+            const now = new Date(latestFrame.timestamp).getTime();
             if (lastFrameTimeRef.current) {
                 const diff = (now - lastFrameTimeRef.current) / 1000;
                 // Cap the diff to reasonable limits so inactive tabs don't show huge intervals
@@ -47,7 +60,7 @@ const StreamStatsOverlay = () => {
         // Start counting seconds
         const intervalId = setInterval(() => {
             if (lastFrameTimeRef.current) {
-                setTimeElapsed(Math.floor((Date.now() - lastFrameTimeRef.current) / 1000));
+                setTimeElapsed(Math.max(0, Math.floor((Date.now() - lastFrameTimeRef.current) / 1000)));
             }
         }, 1000);
         return () => clearInterval(intervalId);
@@ -94,6 +107,7 @@ const StreamStatsOverlay = () => {
 
 const VideoPlaceholder = () => {
     const { latestFrame, isLoading } = useVideoContext();
+    const isOnline = useCameraOnline(latestFrame?.timestamp);
 
     return (
         <div className="relative bg-black rounded-lg custom-shadow w-full h-[14rem] sm:h-[18rem] md:h-[22rem] lg:h-[26rem] xl:h-[32rem] overflow-hidden group">
@@ -106,14 +120,21 @@ const VideoPlaceholder = () => {
                 </div>
             )}
 
+            {!isLoading && !latestFrame && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-500">
+                    <CameraOff className="w-8 h-8" />
+                    <p className="text-xs">No camera feed</p>
+                </div>
+            )}
+
             {latestFrame && (
                 <>
                     <img
                         src={`data:image/jpeg;base64,${latestFrame.image}`}
-                        alt="Live camera feed"
+                        alt={isOnline ? "Live camera feed" : "Last camera image"}
                         className="w-full h-full object-cover"
                     />
-                    <StreamStatsOverlay />
+                    {isOnline && <StreamStatsOverlay />}
                 </>
             )}
         </div>

@@ -14,9 +14,11 @@ import {
     useWebSocket,
     useWebSocketMessage,
 } from "../../../../context/WebSocketContext";
+import { useCameraOnline } from "../../../../hooks/useCameraOnline";
 import { streamAPI } from "../../../../lib/api/stream";
 import {
     capitalizeFirstLetter,
+    formatTimestamp,
     getTimeAgo,
 } from "../../../../lib/utils/formatter";
 import type { LocationItem } from "../../../../types/location";
@@ -67,6 +69,7 @@ function TileContent({ site, mode }: WallSiteTileProps) {
 
     const [frame, setFrame] = useState<CameraFrameSnapshot | null>(null);
     const [isFrameLoading, setIsFrameLoading] = useState(true);
+    const isCameraLive = useCameraOnline(frame?.timestamp);
     const [sensorData, setSensorData] = useState<SensorData | null>(null);
     const [isSensorLoading, setIsSensorLoading] = useState(true);
     const [fusionAnalysis, setFusionAnalysis] =
@@ -161,22 +164,29 @@ function TileContent({ site, mode }: WallSiteTileProps) {
                     </p>
                     {frame && (
                         <p className="text-white/60 text-[0.65rem]">
-                            Updated {getTimeAgo(frame.timestamp)}
+                            {isCameraLive
+                                ? `Updated ${getTimeAgo(frame.timestamp)}`
+                                : `Last image at ${formatTimestamp(frame.timestamp)}`}
                         </p>
                     )}
                 </div>
 
-                {/* Socket status badge */}
+                {/* Socket and camera status badge */}
                 <div className="absolute top-2 right-2 pointer-events-none">
-                    {isConnected ? (
+                    {!isConnected ? (
+                        <span className="flex items-center gap-1.5 bg-black/50 rounded px-2 py-0.5 text-[0.65rem] font-semibold text-amber-400">
+                            <WifiOff className="w-3 h-3" />
+                            OFFLINE
+                        </span>
+                    ) : isCameraLive ? (
                         <span className="flex items-center gap-1.5 bg-black/50 rounded px-2 py-0.5 text-[0.65rem] font-semibold text-red-400">
                             <span className="bg-red-500 rounded-full w-1.5 h-1.5 animate-pulse"></span>
                             LIVE
                         </span>
-                    ) : (
+                    ) : !isFrameLoading && (
                         <span className="flex items-center gap-1.5 bg-black/50 rounded px-2 py-0.5 text-[0.65rem] font-semibold text-amber-400">
-                            <WifiOff className="w-3 h-3" />
-                            OFFLINE
+                            <CameraOff className="w-3 h-3" />
+                            CAMERA OFFLINE
                         </span>
                     )}
                 </div>

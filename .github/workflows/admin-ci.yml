@@ -49,6 +49,9 @@ jobs:
         continue-on-error: true
         run: npm run lint
 
+      - name: Camera status tests
+        run: npm run test:camera-status
+
       - name: Responder import tests
         run: npm run test:responder-import
 
