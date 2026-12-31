@@ -10,7 +10,7 @@ export default defineConfig({
                 manualChunks: {
                     react: ["react", "react-dom", "react-router-dom"],
                     charts: ["chart.js", "react-chartjs-2"],
-                    excel: ["exceljs", "xlsx"],
+                    excel: ["exceljs", "@e965/xlsx"],
                     utils: [
                         "axios",
                         "date-fns",

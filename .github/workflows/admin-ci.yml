@@ -49,5 +49,8 @@ jobs:
         continue-on-error: true
         run: npm run lint
 
+      - name: Responder import tests
+        run: npm run test:responder-import
+
       - name: Build
         run: npx vite build

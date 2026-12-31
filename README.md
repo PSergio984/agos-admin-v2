@@ -51,6 +51,7 @@ npm run dev
 | `npm run lint` | Run ESLint |
 | `npm run preview` | Preview production build |
 | `npm run test:reading-logs` | Run reading-log metric, AI stream, and token-refresh regression tests |
+| `npm run test:responder-import` | Run the responder spreadsheet import tests |
 
 ## Pages
 

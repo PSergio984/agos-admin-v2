@@ -11,12 +11,13 @@ npm run dev                 # vite --host — HMR dev server; needs .env (VITE_A
 npm run build               # tsc -b (typecheck) && vite build
 npm run lint                # eslint .
 npm run preview             # serve the production build locally
-npm run test:reading-logs   # node tests/readingLogs.test.mjs — the only test
+npm run test:reading-logs   # node tests/readingLogs.test.mjs
+npm run test:responder-import  # node tests/responderImport.test.mjs
 ```
 
 ## Test conventions
 
-No test framework (no Vitest/Jest). The only test is `npm run test:reading-logs`, a plain node script covering reading-log metrics, AI-stream, and token-refresh regressions. The real gates are `tsc -b` (strict, `noUnusedLocals`) and `eslint .` — keep both clean.
+No test framework (no Vitest/Jest). The only tests are two plain node scripts: `npm run test:reading-logs` (reading-log metrics, AI-stream, and token-refresh regressions) and `npm run test:responder-import` (parsing of uploaded .xlsx/.xls responder files). The real gates are `tsc -b` (strict, `noUnusedLocals`) and `eslint .` — keep both clean.
 
 ## Agent skills
 
