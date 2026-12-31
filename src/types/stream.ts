@@ -3,3 +3,9 @@ export interface CameraFrameSnapshot {
     image: string;
     timestamp: string;
 }
+
+// Matches GET /stream/status.
+export interface CameraStatusResponse {
+    is_online: boolean;
+    last_seen: string | null;
+}
